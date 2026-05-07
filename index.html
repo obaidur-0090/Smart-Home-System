@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESP32 Light Control</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            background-color: #f8fafc;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 2rem;
+            border-radius: 20px;
+            text-align: center;
+            width: 100%;
+            max-width: 400px;
+            /* Increased max-width for more buttons */
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        h2 {
+            color: #1e293b;
+            margin-bottom: 0.5rem;
+        }
+
+        p {
+            color: #64748b;
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+        }
+
+        .control-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding: 10px 0;
+            border-bottom: 1px solid #ef4444;
+        }
+
+        .control-group:last-child {
+            border-bottom: none;
+        }
+
+        /* The Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 28px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #cbd5e1;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.slider {
+            background-color: #ef4444;
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(22px);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="card">
+        <h2>Smart Home Automation System
+        </h2>
+        <p>Controlled by: <strong>Admin</strong></p>
+
+        <div class="control-group"><span>Washroom</span><label class="switch"><input type="checkbox"
+                    onchange="toggleLight(this, 'light1')"><span class="slider"></span></label></div>
+        <div class="control-group"><span>Bed room</span><label class="switch"><input type="checkbox"
+                    onchange="toggleLight(this, 'light2')"><span class="slider"></span></label></div>
+        <div class="control-group"><span>Balcony</span><label class="switch"><input type="checkbox"
+                    onchange="toggleLight(this, 'light3')"><span class="slider"></span></label></div>
+        <div class="control-group"><span>Door</span><label class="switch"><input type="checkbox"
+                    onchange="toggleLight(this, 'light4')"><span class="slider"></span></label></div>
+    </div>
+
+    <script>
+        function toggleLight(checkbox, lightId) {
+            var state = checkbox.checked ? "on" : "off";
+            console.log(lightId + " is now: " + state);
+
+            // Fetch request to ESP32
+            fetch('/' + lightId + '/' + state)
+                .catch(err => console.log("ESP32 not found or unreachable"));
+        }
+    </script>
+
+</body>
+
+</html>

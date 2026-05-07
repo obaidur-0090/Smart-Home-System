@@ -1,0 +1,85 @@
+#include <WiFi.h>
+#include <ESP32Servo.h>
+
+const char* ssid = "Error";
+const char* password = "helloworld";
+
+WiFiServer server(80);
+
+// Light pins
+int L1 = 2;
+int L2 = 4;
+int L3 = 5;
+
+// Servo pin
+int servoPin = 18;
+
+Servo myServo;
+
+void setup() {
+  Serial.begin(115200);
+
+  pinMode(L1, OUTPUT);
+  pinMode(L2, OUTPUT);
+  pinMode(L3, OUTPUT);
+
+  digitalWrite(L1, LOW);
+  digitalWrite(L2, LOW);
+  digitalWrite(L3, LOW);
+
+  // Servo setup
+  myServo.attach(servoPin);
+  myServo.write(0); // Initial position
+
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(ssid, password);
+
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+
+  Serial.println("\nWiFi Connected! IP Address: ");
+  Serial.println(WiFi.localIP());
+
+  server.begin();
+}
+
+void loop() {
+  WiFiClient client = server.available();
+  if (!client) return;
+
+  String request = client.readStringUntil('\r');
+  client.flush();
+
+  // Light Control
+  if (request.indexOf("GET /light1/on") != -1) digitalWrite(L1, HIGH);
+  if (request.indexOf("GET /light1/off") != -1) digitalWrite(L1, LOW);
+
+  if (request.indexOf("GET /light2/on") != -1) digitalWrite(L2, HIGH);
+  if (request.indexOf("GET /light2/off") != -1) digitalWrite(L2, LOW);
+
+  if (request.indexOf("GET /light3/on") != -1) digitalWrite(L3, HIGH);
+  if (request.indexOf("GET /light3/off") != -1) digitalWrite(L3, LOW);
+
+  // Servo Control
+  if (request.indexOf("GET /servo/on") != -1) {
+    myServo.write(90); // Rotate 90 degree
+  }
+
+  if (request.indexOf("GET /servo/off") != -1) {
+    myServo.write(0); // Back to 0 degree
+  }
+
+  // Your new HTML design
+  client.println("<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>ESP32 Light Control</title>");
+  client.println("<style>body{font-family:sans-serif;background-color:#f8fafc;display:flex;justify-content:center;padding:20px}.card{background:white;padding:2rem;border-radius:20px;text-align:center;width:100%;max-width:400px;box-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1)}h2{color:#1e293b;margin-bottom:0.5rem}p{color:#64748b;font-size:0.9rem;margin-bottom:2rem}.control-group{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;padding:10px 0;border-bottom:1px solid #ef4444}.control-group:last-child{border-bottom:none}.switch{position:relative;display:inline-block;width:50px;height:28px}.switch input{opacity:0;width:0;height:0}.slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background-color:#cbd5e1;transition:.4s;border-radius:34px}.slider:before{position:absolute;content:'';height:20px;width:20px;left:4px;bottom:4px;background-color:white;transition:.4s;border-radius:50%}input:checked+.slider{background-color:#ef4444}input:checked+.slider:before{transform:translateX(22px)}</style></head><body>");
+  client.println("<div class='card'><h2>Smart Wifi Light Control</h2><p>Controlled by: <strong>WebPage</strong></p>");
+  client.println("<div class='control-group'><span>Washroom</span><label class='switch'><input type='checkbox' onchange=\"toggleLight(this, 'light1')\"><span class='slider'></span></label></div>");
+  client.println("<div class='control-group'><span>Bed room </span><label class='switch'><input type='checkbox' onchange=\"toggleLight(this, 'light2')\"><span class='slider'></span></label></div>");
+  client.println("<div class='control-group'><span>Balcony</span><label class='switch'><input type='checkbox' onchange=\"toggleLight(this, 'light3')\"><span class='slider'></span></label></div>");
+  client.println("<div class='control-group'><span>Door</span><label class='switch'><input type='checkbox' onchange=\"toggleLight(this, 'light4')\"><span class='slider'></span></label></div>");
+  client.println("</div><script>function toggleLight(checkbox, lightId){var state=checkbox.checked?'on':'off';fetch('/'+lightId+'/'+state);}</script></body></html>");
+
+  client.stop();
+}
